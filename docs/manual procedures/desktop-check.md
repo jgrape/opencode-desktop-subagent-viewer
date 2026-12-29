@@ -8,6 +8,14 @@ From the repository root, run `node --test` and then `node checks/desktop.cjs`. 
 
 Inspect `dark.png` (320 points) and `light.png` (390 points) in that directory. Expect six subagents in **Session expiry**, Architect before Developer, and a long documentation assignment under Security-reviewer. The second test review is a sibling of the security review. Some rows can be below the fold. **Unrelated assignment** belongs to another chat.
 
+## Review the interactions
+
+Run `node checks/interactions.cjs` from the repository root. This creates a separate directory and runs ten scripted scenarios in Desktop. The offline fixture has no message endpoint. The script substitutes an in-memory server in a temporary copy of the plugin, leaving the renderer, controls and navigation connected to Desktop. Use the original preview above for the installation rehearsal.
+
+Start with `compare.png`. The child session and its expanded card should show the same prompt and answer, with **Auto-expand** enabled. In `replay.png`, the next parent message should also be open. Check `branch.png` for the hidden reviewers' attention count and `both.png` for two independent feeds.
+
+Compare `paused.png`, `returned.png` and `resumed.png`. The jump button remains visible after folding and reopening the card, then disappears on return to the bottom. The script checks the reading position within one folded row. Compare `drag.png` and `keyboard.png` with `paused.png` to check the height changes. These checks use scripted pointer and keyboard events at a fixed window size with the default text scale.
+
 ## Rehearse installation, enablement and rollback
 
 Use the fresh directory from the previous step. The example uses an existing, trusted Flight Deck 0.9.0 with `init.ts` and `plugin.toml`. If those files are unavailable, skip this rehearsal and record coexistence as unverified. Never copy a profile, settings or session files. Desktop [runs code supplied via `--plugin-dir` without a prompt](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/desktop/crates/opencode-plugin-spec/docs/writing-a-plugin.md#8-run-and-install-it).

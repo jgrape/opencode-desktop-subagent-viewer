@@ -8,7 +8,9 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'monitor-preview-'))
 const plugins = path.join(root, 'plugins')
 const launcher = path.join(plugins, 'show-monitor')
 fs.mkdirSync(launcher, { recursive: true })
-fs.symlinkSync(path.resolve(__dirname, '../plugin'), path.join(plugins, 'opencode-subagent-monitor'), 'dir')
+const monitor = path.join(plugins, 'opencode-subagent-monitor')
+if (require.main === module) fs.symlinkSync(path.resolve(__dirname, '../plugin'), monitor, 'dir')
+else fs.cpSync(path.resolve(__dirname, '../plugin'), monitor, { recursive: true })
 fs.writeFileSync(path.join(launcher, 'plugin.toml'), `id = "show-monitor"
 name = "Fixture preview"
 version = "1.0.0"
@@ -16,7 +18,7 @@ contract = "1.22"
 entry = "init.js"
 `)
 
-const now = 1792659400000
+const now = Date.now()
 const dir = '/tmp/monitor-example'
 const projectID = '6c756d656e000000'
 const id = n => 'ses_fx' + String(n).padStart(4, '0') + 'aaaaaaaaaaaaaaaaaa'
@@ -46,6 +48,13 @@ const fixture = {
 fs.writeFileSync(path.join(root, 'fixture.json'), JSON.stringify(fixture))
 console.log('Offline preview directory:', root)
 
+const env = {
+  HOME: root, PATH: process.env.PATH, XDG_CONFIG_HOME: path.join(root, 'config'),
+  XDG_DATA_HOME: path.join(root, 'data'), XDG_CACHE_HOME: path.join(root, 'cache'),
+  XDG_STATE_HOME: path.join(root, 'state')
+}
+module.exports = { app, root, fixture, plugins, env, id, monitor }
+
 for (const [width, theme] of [[320, 'dark'], [390, 'light']]) {
   fs.writeFileSync(path.join(launcher, 'init.js'), `const plugin = require('@opencode/plugin')
 module.exports = plugin.defineWindow(ctx => {
@@ -59,12 +68,7 @@ module.exports = plugin.defineWindow(ctx => {
     '--size', '1300x780', '--theme', theme, '--scale', '1', '--snap', theme + '.png',
     '--at', '2', '--settle', '--tree', theme + '.json'
   ], {
-    cwd: root, timeout: 30000,
-    env: {
-      HOME: root, PATH: process.env.PATH, XDG_CONFIG_HOME: path.join(root, 'config'),
-      XDG_DATA_HOME: path.join(root, 'data'), XDG_CACHE_HOME: path.join(root, 'cache'),
-      XDG_STATE_HOME: path.join(root, 'state')
-    }
+    cwd: root, timeout: 30000, env
   })
   const tree = JSON.parse(fs.readFileSync(path.join(root, theme + '.json'), 'utf8'))
   const labels = tree.elements.map(item => item.text).filter(Boolean)
