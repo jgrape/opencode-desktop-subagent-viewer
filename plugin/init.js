@@ -138,18 +138,18 @@ module.exports = plugin.defineWindow(ctx => {
   }
 
   ctx.AddPanel({
-    id: 'monitor', title: 'Subagent Monitor', pane: 'side', launcher: true,
+    id: 'viewer', title: 'Subagent Viewer', pane: 'side', launcher: true,
     description: 'Assignments in the current session family', width: 390,
     onClose: () => select(null),
     render(view, props) {
       const route = Sessions.Routed()
       if (route?.id !== active?.id || route?.serverId !== active?.serverId) select(route)
       const version = [changed.Version(), props.width, props.height, route?.serverId, route?.id].join(':')
-      return view.Memo('monitor', version, () => render(view, props, model(version)))
+      return view.Memo('viewer', version, () => render(view, props, model(version)))
     }
   })
   ctx.AddCommand({
-    id: 'open', title: 'Subagent Monitor: Toggle panel', group: 'Subagent Monitor',
-    run: () => Layout.TogglePanel('monitor')
+    id: 'open', title: 'Subagent Viewer: Toggle panel', group: 'Subagent Viewer',
+    run: () => Layout.TogglePanel('viewer')
   })
 })

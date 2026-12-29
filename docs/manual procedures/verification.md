@@ -9,7 +9,7 @@
 
 ## Evidence and limits
 
-Tested on macOS with installed OpenCode Desktop **2.6.6**, GUI contract **1.22**, Subagent Monitor **0.1.0**, Flight Deck **0.9.0** and Node.js **26.15.1**. See the [rehearsal](desktop-check.md) and [issue criteria](https://github.com/jgrape/opencode-subagent-monitor/issues/9). All session data was invented. The [interaction check](../../checks/interactions.cjs) replays the ten scripted scenarios. The extra fixture variations for running status, the long role and the 51-assignment family were one-off checks. No live service, inference, installation or user profile changes were involved.
+Tested on macOS with installed OpenCode Desktop **2.6.6**, GUI contract **1.22**, Subagent Monitor **0.1.0**, Flight Deck **0.9.0** and Node.js **26.15.1**. See the [rehearsal](desktop-check.md) and [issue criteria](https://github.com/jgrape/opencode-desktop-subagent-viewer/issues/9). All session data was invented. The [interaction check](../../checks/interactions.cjs) replays the ten scripted scenarios. The extra fixture variations for running status, the long role and the 51-assignment family were one-off checks. No live service, inference, installation or user profile changes were involved.
 
 A **Pass** applies only to the named check. Desktop results use native snapshots and UI trees. Node results use simulated services. The tests cover the mockup separately.
 

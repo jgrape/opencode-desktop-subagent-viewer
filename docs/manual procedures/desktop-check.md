@@ -2,7 +2,7 @@
 
 Use this procedure on macOS with OpenCode Desktop 2.6.6 and Node.js. It runs separate snapshot processes against synthetic sessions. Leave the normal installation, settings, service and provider alone. See the [verification matrix](verification.md) for what the snapshots prove.
 
-## Preview the monitor
+## Preview the viewer
 
 From the repository root, run `node --test` and then `node checks/desktop.cjs`. The latter prints a new temporary directory. It uses `/Applications/OpenCode.app/Contents/MacOS/OpenCode` unless you set `OPENCODE_DESKTOP`. It needs access to a graphics adapter.
 
@@ -40,7 +40,7 @@ const plugin = require('@opencode/plugin')
 module.exports = plugin.defineWindow(ctx => {
   if (plugin.contract !== '1.22' || ctx.services.Server.IsLive()) return
   task.delay(0.25, () => ctx.services.Layout.OpenPanel('flightdeck:flightdeck'))
-  task.delay(0.5, () => ctx.services.Layout.OpenPanel('opencode-subagent-monitor:monitor'))
+  task.delay(0.5, () => ctx.services.Layout.OpenPanel('opencode-desktop-subagent-viewer:viewer'))
 })
 JS
   render_monitor_fixture() (
@@ -52,7 +52,7 @@ JS
   )
 
   render_monitor_fixture before
-  monitor="$root/eval/opencode-subagent-monitor"
+  monitor="$root/eval/opencode-desktop-subagent-viewer"
   mkdir "$monitor"
   cp plugin/plugin.toml plugin/*.js "$monitor/"
   render_monitor_fixture both
@@ -64,8 +64,8 @@ JS
 ```
 
 1. **Baseline** — In `before.png` expect Flight Deck with six subagents.
-2. **Enabled** — In `both.png` expect two panel tabs, with Subagent Monitor selected and the same count. Inspect the matching JSON trees if the tab labels are shortened.
-3. **Disabled** — Moving the monitor outside the scan directory disables it for the next launch. In `rollback.png` expect Flight Deck alone and the original six subagents. The two `cmp` checks should produce no output. Closing a tab alone only closes the view.
+2. **Enabled** — In `both.png` expect two panel tabs, with Subagent Viewer selected and the same count. Inspect the matching JSON trees if the tab labels are shortened.
+3. **Disabled** — Moving the viewer outside the scan directory disables it for the next launch. In `rollback.png` expect Flight Deck alone and the original six subagents. The two `cmp` checks should produce no output. Closing a tab alone only closes the view.
 
 The entire preview directory is disposable. Once finished, discard only that directory. The symlink under `plugins/` points to the checkout. Never edit or remove files through it.
 
@@ -80,6 +80,6 @@ The entire preview directory is disposable. Once finished, discard only that dir
 
 A persistent installation requires Janne's explicit instruction. These steps come from the [2.6.6 installation guide](https://github.com/anomalyco/opencode/blob/v2.6.6/packages/desktop/crates/opencode-plugin-spec/docs/writing-a-plugin.md#8-run-and-install-it) and remain unverified in a regular profile.
 
-1. Quit Desktop and confirm the installed plugin directory for this build. The guide specifies `<data>/plugins/`. The Flight Deck source path in the rehearsal is only a copy source. Stop if the location is unclear or the target already exists. Copy only `plugin.toml` and the JavaScript files from `plugin/` into a new `opencode-subagent-monitor` folder there. Leave Flight Deck enabled.
-2. Relaunch Desktop. Confirm the local source and zero requested privileged capabilities before enabling. Open **Subagent Monitor** via the panel launcher or **Subagent Monitor: Toggle panel** in the command palette.
-3. To disable, switch off Subagent Monitor under **Settings → Extensions → Plugins**. To roll back, quit Desktop, move only the added folder outside plugin discovery, restart and verify Flight Deck opens. If startup fails, do the folder move with Desktop closed. Preserve all user data and settings. Re-enabling may prompt for trust again.
+1. Quit Desktop and confirm the installed plugin directory for this build. The guide specifies `<data>/plugins/`. The Flight Deck source path in the rehearsal is only a copy source. Stop if the location is unclear or the target already exists. Copy only `plugin.toml` and the JavaScript files from `plugin/` into a new `opencode-desktop-subagent-viewer` folder there. Leave Flight Deck enabled.
+2. Relaunch Desktop. Confirm the local source and zero requested privileged capabilities before enabling. Open **Subagent Viewer** via the panel launcher or **Subagent Viewer: Toggle panel** in the command palette.
+3. To disable, switch off Subagent Viewer under **Settings → Extensions → Plugins**. To roll back, quit Desktop, move only the added folder outside plugin discovery, restart and verify Flight Deck opens. If startup fails, do the folder move with Desktop closed. Preserve all user data and settings. Re-enabling may prompt for trust again.

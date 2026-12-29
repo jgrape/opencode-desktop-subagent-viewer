@@ -7,10 +7,11 @@ const manifest = fs.readFileSync(path.join(root, 'plugin/plugin.toml'), 'utf8')
 
 test('the published package exposes only the Desktop GUI and matches its version', () => {
   const pkg = require('../package.json')
-  assert.match(pkg.name, /^@[^/]+\/opencode-subagent-monitor$/)
+  assert.equal(pkg.name, '@jgrape/opencode-desktop-subagent-viewer')
   assert.deepEqual(pkg.exports, { './gui-experimental': './plugin/plugin.toml' })
   assert.equal(pkg.version, manifest.match(/^version = "([^"]+)"$/m)[1])
-  assert.match(manifest, /^id = "opencode-subagent-monitor"$/m)
+  assert.equal(manifest.match(/^id = "([^"]+)"$/m)[1], pkg.name.split('/')[1])
+  assert.match(manifest, /^name = "Subagent Viewer"$/m)
   assert.deepEqual(Object.keys(pkg.dependencies || {}), [])
   assert.ok(!['preinstall', 'install', 'postinstall', 'prepare'].some(key => pkg.scripts[key]))
 })

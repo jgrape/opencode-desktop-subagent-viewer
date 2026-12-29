@@ -9,7 +9,7 @@ const pkg = require('../package.json')
 
 const root = path.resolve(__dirname, '..')
 const output = path.join(root, 'dist')
-const id = 'opencode-subagent-monitor'
+const id = pkg.name.split('/').pop()
 const zip = id + '-' + pkg.version + '.zip'
 const metadata = ['package.json', 'README.md', 'LICENSE']
 fs.mkdirSync(output, { recursive: true })

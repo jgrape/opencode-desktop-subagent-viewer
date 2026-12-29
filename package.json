@@ -1,13 +1,13 @@
 {
-  "name": "@jgrape/opencode-subagent-monitor",
-  "version": "0.1.0",
+  "name": "@jgrape/opencode-desktop-subagent-viewer",
+  "version": "0.2.0",
   "description": "Follow nested subagents and their activity in the OpenCode Desktop sidebar.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jgrape/opencode-subagent-monitor.git"
+    "url": "git+https://github.com/jgrape/opencode-desktop-subagent-viewer.git"
   },
-  "homepage": "https://github.com/jgrape/opencode-subagent-monitor#readme",
+  "homepage": "https://github.com/jgrape/opencode-desktop-subagent-viewer#readme",
   "keywords": ["opencode", "opencode-plugin", "desktop", "subagents"],
   "exports": {
     "./gui-experimental": "./plugin/plugin.toml"

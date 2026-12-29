@@ -8,7 +8,7 @@ const root = fs.mkdtempSync(path.join(os.tmpdir(), 'monitor-preview-'))
 const plugins = path.join(root, 'plugins')
 const launcher = path.join(plugins, 'show-monitor')
 fs.mkdirSync(launcher, { recursive: true })
-const monitor = path.join(plugins, 'opencode-subagent-monitor')
+const monitor = path.join(plugins, 'opencode-desktop-subagent-viewer')
 if (require.main === module) fs.symlinkSync(path.resolve(__dirname, '../plugin'), monitor, 'dir')
 else fs.cpSync(path.resolve(__dirname, '../plugin'), monitor, { recursive: true })
 fs.writeFileSync(path.join(launcher, 'plugin.toml'), `id = "show-monitor"
@@ -59,7 +59,7 @@ for (const [width, theme] of [[320, 'dark'], [390, 'light']]) {
   fs.writeFileSync(path.join(launcher, 'init.js'), `const plugin = require('@opencode/plugin')
 module.exports = plugin.defineWindow(ctx => {
   task.delay(0.25, () => {
-    ctx.services.Layout.OpenPanel('opencode-subagent-monitor:monitor')
+    ctx.services.Layout.OpenPanel('opencode-desktop-subagent-viewer:viewer')
     task.delay(0.25, () => ctx.services.Layout.ResizeSide(${width}))
   })
 })`)
@@ -72,8 +72,8 @@ module.exports = plugin.defineWindow(ctx => {
   })
   const tree = JSON.parse(fs.readFileSync(path.join(root, theme + '.json'), 'utf8'))
   const labels = tree.elements.map(item => item.text).filter(Boolean)
-  if (!labels.includes('Subagent Monitor') || !labels.includes('Implement session expiry')) {
-    throw Error('Monitor contents missing from ' + theme + ' render')
+  if (!labels.includes('Subagent Viewer') || !labels.includes('Implement session expiry')) {
+    throw Error('Viewer contents missing from ' + theme + ' render')
   }
   console.log('Rendered', theme, 'with requested width', width)
 }

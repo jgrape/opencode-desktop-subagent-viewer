@@ -45,12 +45,15 @@ function panelHost() {
   }
   let route = cache('a')
   let panel
+  let command
+  const toggles = []
   const requests = []
   const tabs = []
   const RoutedChanged = signal()
   init({
-    AddPanel: p => { panel = p }, AddCommand() {}, CreateSignal: signal,
+    AddPanel: p => { panel = p }, AddCommand: c => { command = c }, CreateSignal: signal,
     services: {
+      Layout: { TogglePanel: id => toggles.push(id) },
       Sessions: { Routed: () => route, Get: cache, RoutedChanged, Changed: signal() },
       Tabs: { Open: opts => { tabs.push(opts.sessionId); return true } },
       Server: {
@@ -79,7 +82,7 @@ function panelHost() {
     return nodes
   }
   return {
-    requests, tabs,
+    requests, tabs, panel, command, toggles,
     select(id) { route = cache(id); RoutedChanged.Fire() },
     async settle() {
       draw()
@@ -93,6 +96,16 @@ function panelHost() {
     }
   }
 }
+
+test('Subagent Viewer registers a sidebar panel and a matching toggle command', () => {
+  const { panel, command, toggles } = panelHost()
+  assert.equal(panel.title, 'Subagent Viewer')
+  assert.equal(panel.id, 'viewer')
+  assert.equal(command.group, panel.title)
+  assert.equal(command.title, 'Subagent Viewer: Toggle panel')
+  command.run()
+  assert.deepEqual(toggles, [panel.id])
+})
 
 test('nested permission is counted once, and hidden cards keep their view across chat changes', async () => {
   const app = panelHost()

@@ -21,4 +21,4 @@ From the repository root, run `node --test` for the scenario tests. The optional
 
 Time advances in three-second increments per event. The initial Auto-expand setting is off. The grip reset and the manual height cap of 80% are proposals to try. The mockup demonstrates layout and interactions only. Verify native transcript parity, background events, status accuracy, independent trackpad scrolling, resize behaviour, focus and scroll restoration in OpenCode Desktop before switching from Flight Deck.
 
-Record Janne’s feedback and approved changes on [issue #1](https://github.com/jgrape/opencode-subagent-monitor/issues/1).
+Record Janne’s feedback and approved changes on [issue #1](https://github.com/jgrape/opencode-desktop-subagent-viewer/issues/1).
