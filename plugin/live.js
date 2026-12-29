@@ -26,7 +26,11 @@ function applyHistory(state, history) {
   }
   const entries = Array.from(byId.values())
   if (pastLast || history.phase !== 'partial') {
-    const tail = entries.at(-1)
+    // Permission prompts disappear once answered. Anchor reconciliation to
+    // the last durable entry so a simultaneous reply still follows it.
+    let index = entries.length - 1
+    while (entries[index]?.kind === 'permission' || entries[index]?.kind === 'question') index--
+    const tail = entries[index]
     state.latest = tail && { id: tail.id, started: tail.started }
   }
   state.history = { phase: history.phase, entries }
@@ -68,7 +72,7 @@ function createLive(ctx, invalidate, loadHistory) {
     }
     let history
     try {
-      history = await loadHistory(sessionId, get, current)
+      history = await loadHistory(sessionId, get, current, watch.requests)
     } catch {
       history = { phase: 'error', entries: [] }
     }
@@ -82,7 +86,7 @@ function createLive(ctx, invalidate, loadHistory) {
   // A new watch supersedes both queued and in-flight work, even if the
   // same child is reopened before the old read finishes.
   function start(serverId, sessionId, state) {
-    const watch = { serverId, sessionId, state }
+    const watch = { serverId, sessionId, state, requests: {} }
     active.set(sessionId, watch)
     if (connected) task.spawn(() => read(watch))
     else applyHistory(state, { phase: 'error', entries: [] })
@@ -90,6 +94,7 @@ function createLive(ctx, invalidate, loadHistory) {
 
   function open(serverId, sessionId, state) {
     state.expanded = true
+    if (state.paused) state.restoreAnchor = true
     state.history = { phase: 'loading', entries: [] }
     start(serverId, sessionId, state)
     invalidate()
@@ -118,7 +123,9 @@ function createLive(ctx, invalidate, loadHistory) {
   // One fixed window batches tokens without starving a continuous stream.
   function changed(event) {
     const watch = active.get(sessionOf(event.data) ?? sessionOf(event.data?.data))
-    if (!watch || watch.serverId !== event.serverId || watch.pending || !connected) return
+    if (!watch || watch.serverId !== event.serverId || !connected) return
+    if (event.type.startsWith('form.') || event.type.startsWith('permission.')) watch.requests = {}
+    if (watch.pending) return
     watch.pending = true
     if (!watch.reading) task.delay(REFRESH_SECONDS, () => read(watch))
   }

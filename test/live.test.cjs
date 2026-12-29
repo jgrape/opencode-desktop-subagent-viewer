@@ -30,9 +30,9 @@ function fixture(t, loadHistory) {
     }
   }
   t.after(() => { delete global.task })
-  const live = createLive({ services: { Server } }, invalidate, async (id, get, current) => {
+  const live = createLive({ services: { Server } }, invalidate, async (id, get, current, requests) => {
     loads.push(id)
-    return loadHistory ? loadHistory(id, get, current) : snapshots.get(id)
+    return loadHistory ? loadHistory(id, get, current, requests) : snapshots.get(id)
   })
   function emit(id, type = 'session.text.delta', serverId = 'local', data = { sessionID: id }) {
     for (const { prefix, fn } of subscriptions) {
@@ -350,4 +350,104 @@ test('opening while disconnected reports unavailable until reconnect', async t =
   Server.connect(true)
   await flush()
   assert.deepEqual(ids(a), ['ok'])
+})
+
+test('resolving a permission and appending a reply in the same read auto-expands only the new reply', async t => {
+  const { live, emit, flush, snapshots } = fixture(t)
+  const a = agent()
+  const tool = { ...entry('request'), kind: 'tool' }
+  const permission = { id: 'permission:p', kind: 'permission' }
+  snapshots.set('child', ready(tool, permission))
+  live.open('local', 'child', a)
+  await flush()
+  live.toggleEntry(a, permission.id)
+  live.close('child')
+  snapshots.set('child', ready(entry('early'), tool, entry('reply')))
+  live.open('local', 'child', a)
+  emit('child', 'permission.replied')
+  await flush()
+  assert.equal(a.auto, true)
+  assert.ok(a.openEntries.has('reply'))
+  assert.ok(!a.openEntries.has('early'))
+})
+
+test('pending forms and permissions load without an open tool and refresh on lifecycle events only', async t => {
+  const { loadHistory } = require('../plugin/history')
+  const { live, emit, flush, Server } = fixture(t, loadHistory)
+  const state = agent()
+  let pending = true
+  const paths = []
+  Server.RequestAsync.mock.mockImplementation(async (_, path) => {
+    paths.push(path)
+    let data = [{ type: 'user', id: 'm', text: 'Task' }]
+    if (path.endsWith('/form')) data = pending ? [{
+      id: 'f', sessionID: 'child', title: 'Choose', metadata: { info: 'private' },
+      fields: [
+        { type: 'string', title: 'Which day?', options: [{ label: 'Friday', value: 'private' }] },
+        { type: 'string', hidden: true, title: 'private' },
+        { type: 'string', when: [{}], title: 'private' }
+      ]
+    }, { id: 'other', sessionID: 'another', title: 'private' }] : []
+    if (path.endsWith('/permission')) data = pending ? [{ id: 'p', sessionID: 'child', action: 'read' }] : []
+    return { ok: true, json: { data, cursor: {} } }
+  })
+  live.open('local', 'child', state)
+  await flush()
+  assert.deepEqual(ids(state), ['m', 'permission:p', 'form:f'])
+  assert.match(state.history.entries[2].text, /Which day\?[\s\S]*Friday/)
+  assert.doesNotMatch(JSON.stringify(state.history), /private/)
+  emit('child')
+  await flush()
+  assert.equal(paths.filter(path => path.endsWith('/form')).length, 1)
+  pending = false
+  emit('child', 'permission.replied')
+  emit('child', 'form.replied')
+  await flush()
+  assert.deepEqual(ids(state), ['m'])
+})
+
+test('four open feeds reconcile permission replies across pages while a fifth stays folded', async t => {
+  const { loadHistory } = require('../plugin/history')
+  const { live, emit, flush, Server } = fixture(t, loadHistory)
+  const cards = Array.from({ length: 5 }, agent)
+  const reads = [0, 0, 0, 0, 0]
+  let pending = true
+  Server.RequestAsync.mock.mockImplementation(async (_, path) => {
+    const id = path.split('/')[3]
+    const tool = { type: 'tool', id: 'tool', name: 'read', state: {
+      status: pending ? 'running' : 'completed', input: { path: 'example' }
+    } }
+    const content = [tool]
+    if (!pending) content.push({ type: 'text', text: 'Ready' })
+    let data = []
+    const cursor = {}
+    if (path.includes('/message?')) {
+      reads[Number(id)]++
+      if (path.endsWith('cursor=start')) data = [{ type: 'user', id: 'm', text: 'Review' }]
+      else {
+        cursor.next = 'start'
+        data = [{ id: 'a', type: 'assistant', content }]
+      }
+    } else if (pending && path.endsWith('/permission')) {
+      data = [{ id: 'p', sessionID: id, action: 'read' }]
+    }
+    return { ok: true, json: { data, cursor } }
+  })
+  cards.forEach((card, index) => live.open('local', String(index), card))
+  await flush()
+  cards.forEach(card => live.toggleEntry(card, 'permission:p'))
+  live.close('4')
+  reads.fill(0)
+  pending = false
+  for (let i = 0; i < cards.length; i++) {
+    for (let n = 0; n < 500; n++) emit(String(i))
+    emit(String(i), 'permission.replied')
+  }
+  await flush()
+  for (const card of cards.slice(0, 4)) {
+    assert.deepEqual(ids(card), ['m', 'a:0:tool', 'a:1'])
+    assert.ok(card.openEntries.has('a:1'))
+    assert.ok(!card.openEntries.has('m'))
+  }
+  assert.deepEqual(reads, [2, 2, 2, 2, 0])
 })
