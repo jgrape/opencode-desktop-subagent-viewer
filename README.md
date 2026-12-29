@@ -18,19 +18,43 @@ The ZIP installation requires no Node.js, npm, build tools, extra model, API key
 
 ## Install
 
+Choose one method. If you already installed the ZIP, move its folder out of `~/.config/opencode/plugins/` before switching to npm.
+
+### From npm with the OpenCode CLI
+
+Use the [scoped Desktop package](https://www.npmjs.com/package/@jgrape/opencode-subagent-monitor). The unscoped package `opencode-subagent-monitor` is a different project.
+
+```sh
+opencode plugin add @jgrape/opencode-subagent-monitor
+```
+
+This adds the plugin to your global OpenCode configuration. The command requires an OpenCode CLI that supports `plugin add`, such as 2.6.6. Check with `opencode --version`. If you have an older CLI or only use Desktop, use the ZIP below.
+
+### From a ZIP
+
 1. Download **opencode-subagent-monitor-0.1.0.zip** from the [release assets](https://github.com/jgrape/opencode-subagent-monitor/releases/tag/v0.1.0).
 2. Quit OpenCode Desktop and extract the ZIP.
 3. Move the entire `opencode-subagent-monitor` folder into `~/.config/opencode/plugins/`. Create the parent directories if needed. On macOS, use **⌘ Shift G** in Finder to open that path.
 4. Check that the manifest is at `~/.config/opencode/plugins/opencode-subagent-monitor/plugin.toml`, with `init.js` beside it.
-5. Start Desktop and approve **Subagent Monitor** when prompted. Open a chat, then select **Subagent Monitor** from the right sidebar’s **+** menu or run **Subagent Monitor: Toggle panel** from the command palette.
 
-See [OpenCode’s GUI plugin guide](https://opencode.ai/docs/build/plugins/gui/) for other supported plugin locations. The unscoped npm package `opencode-subagent-monitor` is a different project.
+See [OpenCode’s GUI plugin guide](https://opencode.ai/docs/build/plugins/gui/) for other supported plugin locations.
+
+### Open the panel
+
+Start or restart Desktop and approve **Subagent Monitor** when prompted. Open a chat, then select **Subagent Monitor** from the right sidebar’s **+** menu or run **Subagent Monitor: Toggle panel** from the command palette.
 
 ## Update or uninstall
 
-Quit Desktop before replacing the installed folder with a newer version. Keep any backup outside the plugins directory. Desktop may ask for approval again when files change.
+For an **npm installation**, run the command for the action you want.
 
-To disable the panel, turn it off under **Settings → Extensions → Plugins**. To uninstall, quit Desktop, remove only the `opencode-subagent-monitor` folder and reopen Desktop.
+| Action | Command |
+| --- | --- |
+| Update | `opencode plugin update @jgrape/opencode-subagent-monitor` |
+| Uninstall | `opencode plugin remove @jgrape/opencode-subagent-monitor` |
+
+For a **ZIP installation**, quit Desktop and replace the installed folder with a newer version to update, or remove only the `opencode-subagent-monitor` folder to uninstall. Keep any backup outside the plugins directory.
+
+Restart Desktop after changing the installation. Desktop may ask for approval again when files change. To temporarily disable the plugin, turn it off under **Settings → Extensions → Plugins**.
 
 ## Privacy and limitations
 
