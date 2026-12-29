@@ -1,12 +1,16 @@
 # opencode-subagent-monitor
 
-A subagent monitor for OpenCode Desktop. We are discussing how it should improve on Flight Deck. Product scope, interface and architecture are still open.
+A right-sidebar panel for following every subagent in an OpenCode Desktop chat. The selected design groups assignment cards by parent session. Each card shows who is working, what they are doing and when they were last active. Expand a card to read the parent’s instructions and follow the conversation without leaving the main chat.
+
+## Design and planning
+
+The [GitHub Project overview](https://github.com/users/jgrape/projects/9) summarizes the design decisions and links to the [repository issues](https://github.com/jgrape/opencode-subagent-monitor/issues). Each issue holds the acceptance criteria and verification steps for one change.
+
+The first step is to [build an interactive mockup with simulated activity](https://github.com/jgrape/opencode-subagent-monitor/issues/1). Keep Flight Deck available while evaluating the monitor. Janne decides when to switch.
 
 ## Working with Codex
 
 Start with [AGENTS.md](AGENTS.md). Janne and Codex shape the product together. Codex handles the engineering work. OpenCode Desktop is the target application.
-
-Track accepted work in [repository issues](https://github.com/jgrape/opencode-subagent-monitor/issues) on the [GitHub Project](https://github.com/users/jgrape/projects/9).
 
 ## Manual procedures
 
