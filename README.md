@@ -6,7 +6,7 @@ A right-sidebar panel for following every subagent in an OpenCode Desktop chat. 
 
 The [GitHub Project overview](https://github.com/users/jgrape/projects/9) summarizes the design decisions and links to the [repository issues](https://github.com/jgrape/opencode-subagent-monitor/issues). Each issue holds the acceptance criteria and verification steps for one change.
 
-The first step is to [build an interactive mockup with simulated activity](https://github.com/jgrape/opencode-subagent-monitor/issues/1). Keep Flight Deck available while evaluating the monitor. Janne decides when to switch.
+The [interactive mockup](mockup/index.html) uses simulated activity for [issue #1](https://github.com/jgrape/opencode-subagent-monitor/issues/1). Keep Flight Deck available while evaluating the monitor. Janne decides when to switch.
 
 ## Working with Codex
 
@@ -14,4 +14,4 @@ Start with [AGENTS.md](AGENTS.md). Janne and Codex shape the product together. C
 
 ## Manual procedures
 
-There are no build, test or installation steps yet. Add verified procedures here as those workflows are introduced.
+Open `mockup/index.html` in a browser. No installation, build, server or AI provider is required. Follow the [mockup walkthrough](docs/manual%20procedures/mockup.md) to try the review scenario, check each interaction and run the tests.

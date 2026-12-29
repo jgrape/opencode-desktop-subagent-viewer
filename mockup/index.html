@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:">
+  <title>Subagent monitor · Interactive mockup</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="review.js"></script>
+  <script defer src="icons.js"></script>
+  <script defer src="panel.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="toolbar">
+    <strong class="brand"><span data-icon="branch"></span>Subagent monitor</strong>
+    <span class="sample">Mockup</span>
+    <label class="picker">
+      <span data-icon="message"></span>
+      <select aria-label="Chat" id="chat">
+        <option value="expiry">Session expiry</option>
+        <option value="search">Search results</option>
+      </select>
+      <span data-icon="chevron"></span>
+    </label>
+    <div class="settings">
+      <div class="group" role="group" aria-label="Sidebar width">
+        <button data-width="320" aria-pressed="false">320 px</button>
+        <button data-width="390" aria-pressed="true">390 px</button>
+      </div>
+      <button id="theme"></button>
+    </div>
+  </header>
+  <div class="stage">
+    <main>
+      <div class="conversation">
+        <div class="thread">
+          <button id="back"><span data-icon="left"></span>Parent chat</button>
+          <h1 id="subject"></h1>
+          <div id="transcript"></div>
+        </div>
+      </div>
+    </main>
+    <aside aria-label="Subagent monitor" id="monitor"></aside>
+  </div>
+  <footer>
+    <div class="playback">
+      <button id="play" class="primary"><span data-icon="play"></span>Play</button>
+      <button id="next"><span data-icon="step"></span>Next event</button>
+      <button id="reset" title="Start over" aria-label="Start over"><span data-icon="restart"></span></button>
+    </div>
+    <div class="simulation">
+      <span id="event" aria-live="polite"></span>
+      <progress aria-label="Simulation progress" max="13" value="0"></progress>
+    </div>
+    <span id="counter"></span>
+    <button id="view">View chat</button>
+  </footer>
+</body>
+</html>
