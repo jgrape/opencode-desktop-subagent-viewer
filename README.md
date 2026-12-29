@@ -1,19 +1,57 @@
-# opencode-subagent-monitor
+# Subagent Monitor for OpenCode Desktop
 
-A right-sidebar panel for following every subagent in an OpenCode Desktop chat. The selected design groups assignment cards by parent session. Each card shows who is working, what they are doing and when they were last active. Expand a card to read the parent’s instructions and follow the conversation without leaving the main chat.
+Follow every subagent in the current chat from the right sidebar. See which assignments are running, which need your attention and what each agent has done without switching away from the main conversation.
 
-## Design and planning
+## What you can see
 
-The [GitHub Project overview](https://github.com/users/jgrape/projects/9) summarizes the design decisions and links to the [repository issues](https://github.com/jgrape/opencode-subagent-monitor/issues). Each issue holds the acceptance criteria and verification steps for one change.
+- **Session overview.** The header counts all subagents, including nested and hidden ones. It shows how many are working and calls out errors, questions and permission requests.
+- **Assignment cards.** Each card shows the title, agent type, state, current activity and available timing information. Collapse a branch to hide its descendants, or use **↗** to open an agent’s own session.
+- **Activity feeds.** Expand a card to read the parent’s instructions, follow-ups, visible responses, tool calls, results and available diffs. Keep multiple feeds open and resize them independently.
 
-The [interactive mockup](mockup/index.html) uses simulated activity for [issue #1](https://github.com/jgrape/opencode-subagent-monitor/issues/1). Keep Flight Deck available while evaluating the monitor. Janne decides when to switch.
+Open the newest entry to turn on **Auto-expand** for that card. New entries will open as they arrive. Close the newest entry or turn off the switch to stop. Scrolling up pauses following in that feed without changing Auto-expand. Select **Jump to latest** to resume.
 
-## Working with Codex
+## Requirements
 
-Start with [AGENTS.md](AGENTS.md). Janne and Codex shape the product together. Codex handles the engineering work. OpenCode Desktop is the target application.
+Use **OpenCode Desktop** with GUI plugin contract **1.22**. Tested on macOS with Desktop **2.6.6**. Live history and activity use Desktop’s existing OpenCode server connection. This plugin adds a Desktop panel only.
 
-## Manual procedures
+The ZIP installation requires no Node.js, npm, build tools, extra model, API key or companion service. The monitor requests no privileged plugin capabilities.
 
-Open `mockup/index.html` in a browser. No installation, build, server or AI provider is required. Follow the [mockup walkthrough](docs/manual%20procedures/mockup.md) to try the review scenario, check each interaction and run the tests.
+## Install
 
-The native GUI plugin lives in `plugin/`. Follow the [offline Desktop check](docs/manual%20procedures/desktop-check.md) to try it alongside Flight Deck and rehearse rollback. Read the [verification results and open issues](docs/manual%20procedures/verification.md) before considering a switch.
+1. Download **opencode-subagent-monitor-0.1.0.zip** from the [release assets](https://github.com/jgrape/opencode-subagent-monitor/releases/tag/v0.1.0).
+2. Quit OpenCode Desktop and extract the ZIP.
+3. Move the entire `opencode-subagent-monitor` folder into `~/.config/opencode/plugins/`. Create the parent directories if needed. On macOS, use **⌘ Shift G** in Finder to open that path.
+4. Check that the manifest is at `~/.config/opencode/plugins/opencode-subagent-monitor/plugin.toml`, with `init.js` beside it.
+5. Start Desktop and approve **Subagent Monitor** when prompted. Open a chat, then select **Subagent Monitor** from the right sidebar’s **+** menu or run **Subagent Monitor: Toggle panel** from the command palette.
+
+See [OpenCode’s GUI plugin guide](https://opencode.ai/docs/build/plugins/gui/) for other supported plugin locations. The unscoped npm package `opencode-subagent-monitor` is a different project.
+
+## Update or uninstall
+
+Quit Desktop before replacing the installed folder with a newer version. Keep any backup outside the plugins directory. Desktop may ask for approval again when files change.
+
+To disable the panel, turn it off under **Settings → Extensions → Plugins**. To uninstall, quit Desktop, remove only the `opencode-subagent-monitor` folder and reopen Desktop.
+
+## Privacy and limitations
+
+The monitor reads session data through OpenCode. It does not start agents, execute tools, answer questions, approve requests or send telemetry. View preferences stay in memory and reset on restart. The plugin does not save a separate conversation history. Visible tool output can contain private information.
+
+The monitor shows the activity OpenCode makes available. Attachment previews, resolved permission history and some form details are unavailable. Status can lag behind the native session. If a feed is incomplete or a status looks wrong, open the child session with **↗** to confirm.
+
+## Build from source
+
+Use Node.js 22 or newer, npm and the `zip` command on macOS or Linux. There are no package dependencies to install.
+
+```sh
+git clone https://github.com/jgrape/opencode-subagent-monitor.git
+cd opencode-subagent-monitor
+npm run build
+```
+
+The build runs the tests, then writes the installable ZIP, an npm package tarball and `SHA256SUMS` to `dist/`. The GUI runs directly from JavaScript. No compiler or bundler is needed.
+
+Run `npm test` for the tests alone. To check the downloaded files on macOS, place the ZIP, tarball and checksum file in the same directory and run `shasum -a 256 -c SHA256SUMS` there.
+
+## License
+
+[MIT](https://github.com/jgrape/opencode-subagent-monitor/blob/main/LICENSE)

@@ -4,7 +4,7 @@
 
 ## Findings
 
-1. **Fixed after the review of `07e813d`.** Auto-expand missed an incoming response when the last permission prompt disappeared during the same update. [Live reconciliation](../../plugin/live.js) now tracks the last durable entry. The [four-feed regression test](../../test/live.test.cjs) verifies that the responses open, older entries stay folded and a fifth folded feed issues no reads.
+1. **Fixed after the review of `8a43586`.** Auto-expand missed an incoming response when the last permission prompt disappeared during the same update. [Live reconciliation](../../plugin/live.js) now tracks the last durable entry. The [four-feed regression test](../../test/live.test.cjs) verifies that the responses open, older entries stay folded and a fifth folded feed issues no reads.
 2. **The offline child showed Working while the card showed Idle.** In a copy of the preview fixture, add the security reviewer's ID to `running`, set its `time.busy` and supply an unfinished user turn. Focus the child with `Tabs.Open`. Desktop displayed Working, yet both `Sessions.Get` and `Sessions.Routed` reported `status = idle` and `busy = false`. The [status resolver](../../plugin/status.js#L53-L74) used that metadata. Compare with server execution evidence in a separately authorized connected check before changing the resolver. The fixture cannot establish a live defect.
 
 ## Evidence and limits
