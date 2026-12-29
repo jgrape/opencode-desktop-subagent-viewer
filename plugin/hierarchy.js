@@ -1,7 +1,10 @@
+const { statusMetadata } = require('./status')
+
 // The server uses parentID and time.created. Desktop's cached sessions use
 // parentId and created. Keep only the fields needed for assignment cards.
 function metadata(s) {
   return {
+    ...statusMetadata(s),
     id: s.id,
     parentID: s.parentID ?? s.parentId,
     created: s.time?.created ?? s.created ?? 0,
