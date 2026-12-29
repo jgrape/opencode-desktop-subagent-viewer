@@ -126,14 +126,14 @@ async function readFamily(route, get, current = () => true) {
 function createMonitor(get, notify) {
   let state = { phase: 'unselected', rows: [] }
   let generation = 0
-  async function select(route, offlineSessions) {
+  async function select(route, offlineSessions, background = false) {
     const ticket = ++generation
     const current = () => generation === ticket
     if (!route) {
       state = { phase: 'unselected', rows: [] }
       return
     }
-    state = { phase: 'loading', rows: [] }
+    if (!background || !state.rows.length) state = { phase: 'loading', rows: [] }
     const next = offlineSessions
       ? offlineFamily(route, offlineSessions)
       : await readFamily(route, get, current)

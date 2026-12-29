@@ -122,3 +122,19 @@ test('rapid chat switches and closing the panel invalidate pending loads', async
   await pending
   assert.deepEqual(monitor.state(), { phase: 'unselected', rows: [] })
 })
+
+test('a background reload keeps the current cards visible until the next snapshot arrives', async () => {
+  const second = Promise.withResolvers()
+  let calls = 0
+  const monitor = createMonitor(path => {
+    if (path !== '/api/session?parentID=one') return empty()
+    if (++calls === 1) return page([session('first', 'one')])
+    return second.promise
+  }, () => {})
+  await monitor.select(route)
+  const refresh = monitor.select(route, null, true)
+  assert.equal(monitor.state().phase, 'ready')
+  second.resolve(page([session('first', 'one'), session('next', 'one')]))
+  await refresh
+  assert.equal(monitor.state().rows.length, 2)
+})

@@ -77,10 +77,10 @@ module.exports = plugin.defineWindow(ctx => {
     if (route) load(route)
   }
 
-  function load(route) {
+  function load(route, background = false) {
     const offline = Server.IsLive() ? null : Sessions.List({ server: route.serverId })
     task.spawn(() => {
-      if (active === route) return monitor.select(route, offline)
+      if (active === route) return monitor.select(route, offline, background)
     })
   }
 
@@ -89,7 +89,7 @@ module.exports = plugin.defineWindow(ctx => {
     queued = true
     task.delay(0.15, () => {
       queued = false
-      if (active) load(active)
+      if (active) load(active, true)
     })
   }
   for (const type of ['created', 'deleted', 'renamed', 'agent.selected', 'archived', 'unarchived']) {
