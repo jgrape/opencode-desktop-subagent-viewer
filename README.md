@@ -16,4 +16,4 @@ Start with [AGENTS.md](AGENTS.md). Janne and Codex shape the product together. C
 
 Open `mockup/index.html` in a browser. No installation, build, server or AI provider is required. Follow the [mockup walkthrough](docs/manual%20procedures/mockup.md) to try the review scenario, check each interaction and run the tests.
 
-The native GUI plugin lives in `plugin/`. See the [offline Desktop check](docs/manual%20procedures/desktop-check.md) for a disposable rendering of the panel.
+The native GUI plugin lives in `plugin/`. Follow the [offline Desktop check](docs/manual%20procedures/desktop-check.md) to try it alongside Flight Deck and rehearse rollback. Read the [verification results and open issues](docs/manual%20procedures/verification.md) before considering a switch.
