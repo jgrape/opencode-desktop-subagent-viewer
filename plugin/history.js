@@ -222,7 +222,23 @@ async function readMessages(read, current) {
   return { ordered, incomplete }
 }
 
-async function loadHistory(sessionId, get, current = () => true) {
+function questions(sessionId, forms) {
+  const entries = []
+  for (const form of forms) {
+    if (!visible(form) || form.sessionID !== sessionId || !string(form.id)) continue
+    const body = []
+    for (const field of list(form.fields)) {
+      if (!visible(field) || field.when?.length) continue
+      body.push(string(field.title), string(field.description))
+      for (const option of list(field.options).filter(visible)) body.push(string(option.label))
+    }
+    entries.push(entry('form:' + form.id, 'question', 'Question · ' + string(form.title),
+      body.filter(Boolean).join('\n')))
+  }
+  return entries
+}
+
+async function loadHistory(sessionId, get, current = () => true, requests = {}) {
   const base = '/api/session/' + encodeURIComponent(sessionId)
   async function read(path) {
     try {
@@ -236,15 +252,11 @@ async function loadHistory(sessionId, get, current = () => true) {
   const { ordered, incomplete } = await readMessages(read, current)
   const diffs = new Map()
   let turn
-  let running = false
   for (const message of ordered) {
     if (!visible(message)) continue
     if (message.type === 'user') turn = message.id
     if (message.type !== 'assistant') continue
     if (turn && missingPatch(message)) diffs.set(turn, '')
-    running = running || list(message.content).some(part =>
-      visible(part) && part.type === 'tool' && part.state?.status === 'running'
-    )
   }
   let detailsFailed = false
   // Bound independent diff reads, even when expanding a long session.
@@ -257,11 +269,20 @@ async function loadHistory(sessionId, get, current = () => true) {
       diffs.set(id, patches?.join('\n\n') || (page ? 'No file changes' : 'Diff unavailable'))
     }))
   }
-  const pending = running && current() ? await read('/permission') : null
+  // A request can exist without an active tool. Retain projected text only
+  // for the active watch and renew it on request lifecycle events.
+  if (!current()) return { entries: [], phase: 'empty' }
+  if (!requests.entries) {
+    const [pending, forms] = await Promise.all([read('/permission'), read('/form')])
+    requests.entries = [
+      ...permissions(sessionId, pending?.data || []), ...questions(sessionId, forms?.data || [])
+    ]
+    requests.incomplete = !pending || !forms
+  }
   if (!current()) return { entries: [], phase: 'empty' }
   const entries = messagesToEntries(ordered, incomplete, diffs)
-  if (pending) entries.push(...permissions(sessionId, pending.data))
-  if (incomplete || detailsFailed || (running && !pending)) {
+  entries.push(...requests.entries)
+  if (incomplete || detailsFailed || requests.incomplete) {
     return { entries, phase: entries.length ? 'partial' : 'error' }
   }
   return { entries, phase: entries.length ? 'ready' : 'empty' }

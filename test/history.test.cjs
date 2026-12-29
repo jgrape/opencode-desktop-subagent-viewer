@@ -20,11 +20,13 @@ test('loads through the original instructions using opaque cursors, preserving t
   const paths = []
   const result = await loadHistory('ses_a/b', async path => {
     paths.push(path)
+    if (!path.includes('/message?')) return { data: [] }
     return pages.shift()
   })
   assert.deepEqual(paths, [
     '/api/session/ses_a%2Fb/message?order=desc',
-    '/api/session/ses_a%2Fb/message?cursor=a%2F%2B%3F%3D'
+    '/api/session/ses_a%2Fb/message?cursor=a%2F%2B%3F%3D',
+    '/api/session/ses_a%2Fb/permission', '/api/session/ses_a%2Fb/form'
   ])
   assert.equal(result.phase, 'ready')
   assert.deepEqual(result.entries.map(e => e.text), ['Review this', 'Check again', 'Done'])
@@ -188,7 +190,8 @@ test('requests missing turn patches once, places changes before the follow-up, a
     if (paths.length === 1) return page([edited, user('msg_3', 'Again'), change, user('msg_1', 'Start')])
     return { data: [{ file: 'a', patch: '+ first' }] }
   })
-  assert.deepEqual(paths, ['/api/session/ses_1/message?order=desc', '/api/session/ses_1/diff?from=msg_1&context=3'])
+  assert.deepEqual(paths, ['/api/session/ses_1/message?order=desc', '/api/session/ses_1/diff?from=msg_1&context=3',
+    '/api/session/ses_1/permission', '/api/session/ses_1/form'])
   assert.equal(result.phase, 'ready')
   assert.deepEqual(result.entries.map(e => e.kind), ['instruction', 'tool', 'text', 'diff', 'instruction', 'diff'])
   assert.match(result.entries[3].text, /\+ first/)
@@ -201,13 +204,15 @@ test('loads pending permissions only for this session and never exposes metadata
   const result = await loadHistory('ses_1', async path => {
     paths.push(path)
     if (paths.length === 1) return page([running])
+    if (path.endsWith('/form')) return { data: [] }
     return { data: [
       { id: 'p', sessionID: 'ses_1', action: 'shell', message: 'Allow?', resources: ['check'],
         metadata: { info: 'private' }, save: ['private'] },
       { id: 'other', sessionID: 'ses_2', action: 'private' }
     ] }
   })
-  assert.deepEqual(paths, ['/api/session/ses_1/message?order=desc', '/api/session/ses_1/permission'])
+  assert.deepEqual(paths, ['/api/session/ses_1/message?order=desc', '/api/session/ses_1/permission',
+    '/api/session/ses_1/form'])
   assert.equal(result.entries[1].kind, 'permission')
   assert.match(result.entries[1].text, /Allow\?/)
   assert.match(result.entries[1].text, /check/)

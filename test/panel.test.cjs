@@ -61,7 +61,7 @@ function panelHost() {
           const id = path.split('/')[3]
           const data = parent ? sessions.filter(s => s.parentID === parent)
             : path.includes('/message?') ? [{ type: 'user', id: 'm', text: 'Task for ' + id }]
-              : sessions.find(s => s.id === id)
+              : /\/(permission|form)$/.test(path) ? [] : sessions.find(s => s.id === id)
           return { ok: true, json: { data, cursor: {} } }
         }
       }
