@@ -1,0 +1,230 @@
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const { readFileSync } = require('node:fs')
+const { runInNewContext } = require('node:vm')
+
+// Exercise the plugin boundary without installing the host or touching a session.
+const ui = {}
+for (const type of ['col', 'row', 'frame', 'box', 'divider', 'switch', 'button', 'virtualList']) {
+  ui[type] = (props = {}, children = []) => ({ type, props, children })
+}
+for (const type of ['text', 'rich', 'icon']) {
+  ui[type] = (value, props) => ({ type, value, props, children: [] })
+}
+const plugin = {}
+runInNewContext(readFileSync(require.resolve('../plugin/feed'), 'utf8'), {
+  module: plugin,
+  require(name) {
+    assert.equal(name, '@opencode/ui')
+    return ui
+  }
+})
+
+function flatten(node) {
+  if (!node) return []
+  const { count, renderRow } = node.props
+  const children = renderRow ? Array.from({ length: count }, (_, i) => renderRow(i)) : node.children
+  return [node, ...children.flatMap(flatten)]
+}
+
+function feed(key, entries, phase = 'ready') {
+  const events = []
+  const state = { auto: false, openEntries: new Set() }
+  const options = {
+    key, entries, phase, state, width: 280, height: 600,
+    invalidate: () => events.push('invalidate'),
+    setAuto: value => events.push(value),
+    toggleEntry: entry => events.push(entry),
+    retry: () => events.push('retry')
+  }
+  function render() {
+    const nodes = flatten(plugin.exports.renderFeed({ Handler: fn => fn }, options))
+    const find = type => nodes.find(node => node.type === type)?.props
+    return {
+      nodes, find,
+      scroll: nodes.find(node => node.props.scrollY)?.props,
+      grip: nodes.find(node => node.props.onDrag)?.props,
+      jump: nodes.find(node => node.props.text === '↓ Jump to latest')?.props,
+      text: nodes.filter(node => node.type === 'text').map(node => node.value)
+    }
+  }
+  return { render, options, state, events }
+}
+
+const reply = () => ({ id: 'a', title: 'Review', kind: 'text', text: 'Reading', started: 1000 })
+
+test('short activity grows naturally, capped at half of the available panel height', () => {
+  const { render, options } = feed('short', [reply()])
+  const { scroll, jump } = render()
+  assert.equal(scroll.h, undefined)
+  assert.equal(scroll.maxH, 300)
+  assert.equal(scroll.stickBottom, true)
+  assert.equal(jump, undefined)
+  options.height = 320
+  assert.equal(render().scroll.maxH, 160)
+})
+
+test('drag and keyboard resize one feed, clamp temporarily on shrink and reset on Enter', () => {
+  const entries = Array.from({ length: 20 }, (_, id) => ({ ...reply(), id: String(id) }))
+  const a = feed('first', entries)
+  const b = feed('second', entries)
+  a.state.auto = true
+  const { grip } = a.render()
+  assert.equal(grip.focusable, true)
+  assert.equal(grip.cursor, 'ns-resize')
+  grip.onDrag({ phase: 'down' })
+  grip.onDrag({ phase: 'move', dy: -45 })
+  assert.equal(a.render().scroll.h, 255)
+  a.render().grip.onDrag({ phase: 'move', dy: -80 })
+  a.render().grip.onDrag({ phase: 'up' })
+  assert.equal(a.render().scroll.h, 220)
+  assert.equal(b.render().scroll.h, undefined)
+  a.options.height = 200
+  assert.ok(a.render().scroll.h <= 160)
+  a.options.height = 600
+  assert.equal(a.render().scroll.h, 220)
+  for (const keyName of ['ArrowUp', 'ArrowDown', 'Enter']) {
+    assert.ok(grip.keys.includes(keyName))
+    a.render().grip.onKey({ keyName })
+    const expected = { ArrowUp: 196, ArrowDown: 220, Enter: undefined }
+    assert.equal(a.render().scroll.h, expected[keyName])
+  }
+  assert.equal(a.state.auto, true)
+  assert.deepEqual(a.events, Array(5).fill('invalidate'))
+})
+
+test('paused readers keep stable row identities through streaming, prepends and expansion', () => {
+  const entries = [reply()]
+  const a = feed('one', entries)
+  const b = feed('two', [reply()])
+  a.state.openEntries.add('a')
+  const before = a.render()
+  const original = before.find('virtualList')
+  assert.equal(original.scrollY, false)
+  const row = original.rowKey(0)
+  assert.notEqual(before.scroll.key, b.render().scroll.key)
+  before.scroll.onScroll({ y: 30, maxY: 200 })
+  a.render().scroll.onScroll({ y: 10, maxY: 200 })
+  entries[0].text += ' more'
+  entries.unshift({ ...reply(), id: 'older' })
+  a.state.openEntries.add('older')
+  const paused = a.render()
+  const list = paused.find('virtualList')
+  assert.equal(list.rowKey(1), row)
+  assert.equal(paused.scroll.key, before.scroll.key)
+  assert.equal(list.key, original.key)
+  assert.notEqual(list.version, original.version)
+  assert.ok(paused.text.includes('Reading more'))
+  assert.ok(paused.jump.pin || paused.nodes.some(node => node.props.pin))
+  assert.equal(paused.scroll.stickBottom, false)
+  assert.equal(b.render().scroll.stickBottom, true)
+  assert.equal(b.render().jump, undefined)
+  assert.deepEqual(a.events, ['invalidate'])
+  paused.jump.onPress()
+  const resumed = a.render()
+  assert.equal(resumed.scroll.stickBottom, true)
+  assert.notEqual(resumed.scroll.key, paused.scroll.key)
+  const target = resumed.find('virtualList')
+  assert.equal(target.scrollToIndex, target.count - 1)
+  assert.equal(target.renderRow(target.scrollToIndex).props.h, 1)
+  paused.scroll.onScroll({ y: 0, maxY: 200 })
+  assert.equal(a.render().jump, undefined)
+  assert.equal(resumed.jump, undefined)
+  assert.equal(a.state.auto, false)
+  assert.deepEqual(a.events, ['invalidate', 'invalidate'])
+  assert.deepEqual(b.events, [])
+})
+
+test('returning to the bottom manually resumes following, including a growing last entry', () => {
+  const a = feed('one', [reply()])
+  a.state.openEntries.add('a')
+  a.render().scroll.onScroll({ fy: 0.3 })
+  assert.ok(a.render().jump)
+  a.render().scroll.onScroll({ fy: 1 })
+  const before = a.render()
+  assert.equal(before.jump, undefined)
+  a.options.entries[0].text += ' progress'
+  const updated = a.render()
+  assert.equal(updated.scroll.stickBottom, true)
+  assert.equal(updated.scroll.key, before.scroll.key)
+  assert.ok(updated.text.includes('Reading progress'))
+  assert.notEqual(before.find('virtualList').version, updated.find('virtualList').version)
+})
+
+test('the native header and entry toggles delegate state changes to the card', () => {
+  const entry = { ...reply(), title: 'Parent instructions', kind: 'instruction' }
+  const a = feed('instructions', [entry])
+  a.options.width = 160
+  const folded = a.render()
+  assert.ok(folded.text.includes('Activity'))
+  assert.ok(folded.text.includes('Auto-expand'))
+  assert.ok(folded.text.includes(entry.title))
+  assert.ok(!folded.text.includes(entry.text))
+  assert.equal(folded.find('switch').checked, false)
+  folded.find('switch').onChange({ checked: true })
+  folded.nodes.find(node => node.props.label === 'Expand Parent instructions').props.onPress()
+  assert.deepEqual(a.events, [true, entry])
+  a.state.openEntries.add('a')
+  a.state.auto = true
+  const open = a.render()
+  assert.ok(open.text.includes(entry.text))
+  assert.ok(!open.text.includes('Streaming'))
+  assert.equal(open.find('switch').checked, true)
+  const collapse = open.nodes.find(node => node.props.label === 'Collapse Parent instructions').props
+  assert.ok(collapse.keys.includes('Enter'))
+  collapse.onKey({ keyName: 'Enter' })
+  assert.deepEqual(a.events, [true, entry, entry])
+})
+
+test('renders selectable literal content, subsecond local times and no active links', () => {
+  const started = new Date(2026, 0, 1, 14, 32, 4, 100).getTime()
+  const literal = '[Read](https://example.invalid) {1}\n  const n = 1'
+  const a = feed('code', [
+    { ...reply(), kind: 'code', started, ended: started + 350, text: literal },
+    { ...reply(), id: 'b', title: 'Untrusted\u202e', kind: 'error', text: 'Error\x00' },
+    { ...reply(), id: 'c', started: NaN, ended: Infinity }
+  ])
+  a.state.openEntries = new Set(['a', 'b', 'c'])
+  const { text, nodes } = a.render()
+  assert.ok(text.includes('0.35s'))
+  assert.ok(text.includes('14:32:04.100 – 14:32:04.450'))
+  assert.doesNotMatch(text.join(''), /[\u0000\u202e]|NaN|Infinity|Invalid Date/)
+  const code = nodes.find(node => node.value === literal)
+  assert.ok(code.props.mono && code.props.wrap && code.props.selectable)
+  assert.ok(!nodes.some(node => node.props.onLink))
+})
+
+test('streaming and finished entries show their own timing and preserve diff line breaks', () => {
+  const text = '+added\n-removed\n context\n'
+  const a = feed('diff', [{ ...reply(), kind: 'diff', text, ended: 63000 }, { ...reply(), id: 'b' }])
+  a.state.openEntries.add('a')
+  const result = a.render()
+  assert.ok(result.text.includes('1m 2s'))
+  assert.ok(result.text.includes('Streaming'))
+  const diff = result.nodes.find(node => node.type === 'rich')
+  assert.ok(diff.props.selectable && diff.props.wrap && diff.props.mono)
+  assert.equal(diff.value.map(span => span.text).join(''), text)
+  assert.equal(diff.value[0].color, 'status-success')
+  assert.equal(diff.value[1].color, 'status-danger')
+})
+
+test('load states show feedback and only failures offer retry, retaining partial content', () => {
+  for (const phase of ['loading', 'empty', 'error', 'partial']) {
+    const a = feed(phase, phase === 'partial' ? [reply()] : [], phase)
+    const result = a.render()
+    assert.ok(result.nodes.some(node => ['status', 'alert'].includes(node.props.role)))
+    const retry = result.nodes.find(node => node.props.text === 'Retry')
+    if (phase === 'error' || phase === 'partial') {
+      retry.props.onPress()
+      assert.deepEqual(a.events, ['retry'])
+    } else assert.equal(retry, undefined)
+    if (phase === 'partial') assert.ok(result.text.includes('Review'))
+  }
+})
+
+test('resizing a single long expanded response starts at the automatic cap', () => {
+  const a = feed('tall', [{ ...reply(), text: 'long response\n'.repeat(100) }])
+  a.state.openEntries.add('a')
+  a.render().grip.onKey({ keyName: 'ArrowUp' })
+  assert.equal(a.render().scroll.h, 276)
+})
