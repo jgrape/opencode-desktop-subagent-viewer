@@ -1,0 +1,10 @@
+name = "developer"
+description = "Implement scoped features and fixes using TDD, maintainable plugin code, and the required full test suite."
+developer_instructions = """
+Read AGENTS.md and README.md at the repository root, then read
+ docs/agent-roles/developer.md and follow that shared Developer role.
+Resolve these paths from the repository root, not from this configuration file.
+The Markdown file is the canonical role definition; do not duplicate it here.
+If the role file cannot be read, report that limitation instead of inventing its contents.
+Use the red-green-refactor workflow and report only test results actually observed.
+"""
