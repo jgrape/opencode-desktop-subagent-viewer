@@ -52,6 +52,8 @@ For an **npm installation**, run the command for the action you want.
 | Update | `opencode plugin update @jgrape/opencode-subagent-monitor` |
 | Uninstall | `opencode plugin remove @jgrape/opencode-subagent-monitor` |
 
+If the CLI reports **Plugin is not configured** during an update, remove the existing entry and install the desired version explicitly. For example, `opencode plugin add @jgrape/opencode-subagent-monitor@0.1.0` pins version 0.1.0. When removing a pinned version, include the same version suffix in the removal command.
+
 For a **ZIP installation**, quit Desktop and replace the installed folder with a newer version to update, or remove only the `opencode-subagent-monitor` folder to uninstall. Keep any backup outside the plugins directory.
 
 Restart Desktop after changing the installation. Desktop may ask for approval again when files change. To temporarily disable the plugin, turn it off under **Settings → Extensions → Plugins**.
