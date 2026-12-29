@@ -43,7 +43,8 @@ function feed(key, entries, phase = 'ready') {
     return {
       nodes, find,
       scroll: nodes.find(node => node.props.scrollY)?.props,
-      grip: nodes.find(node => node.props.onDrag)?.props,
+      grip: nodes.find(node => node.props.label === 'Resize activity')?.props,
+      drag: nodes.find(node => node.type === 'col' && node.props.onDrag)?.props.onDrag,
       jump: nodes.find(node => node.props.text === '↓ Jump to latest')?.props,
       text: nodes.filter(node => node.type === 'text').map(node => node.value)
     }
@@ -72,11 +73,11 @@ test('drag and keyboard resize one feed, clamp temporarily on shrink and reset o
   const { grip } = a.render()
   assert.equal(grip.focusable, true)
   assert.equal(grip.cursor, 'ns-resize')
-  grip.onDrag({ phase: 'down' })
-  grip.onDrag({ phase: 'move', dy: -45 })
+  a.render().drag({ phase: 'down' })
+  a.render().drag({ phase: 'move', dy: -45 })
   assert.equal(a.render().scroll.h, 255)
-  a.render().grip.onDrag({ phase: 'move', dy: -80 })
-  a.render().grip.onDrag({ phase: 'up' })
+  a.render().drag({ phase: 'move', dy: -80 })
+  a.render().drag({ phase: 'up' })
   assert.equal(a.render().scroll.h, 220)
   assert.equal(b.render().scroll.h, undefined)
   a.options.height = 200
@@ -149,6 +150,20 @@ test('returning to the bottom manually resumes following, including a growing la
   assert.equal(updated.scroll.key, before.scroll.key)
   assert.ok(updated.text.includes('Reading progress'))
   assert.notEqual(before.find('virtualList').version, updated.find('virtualList').version)
+})
+
+test('a paused feed restores its entry by ID on remount after earlier history arrives', () => {
+  const entries = [reply(), { ...reply(), id: 'later' }]
+  const a = feed('return', entries)
+  const before = a.render()
+  before.scroll.onScroll({ y: 30, maxY: 500 })
+  before.find('virtualList').onVisibleRows({ first: 1 })
+  entries.unshift({ ...reply(), id: 'earlier' })
+  a.state.restoreAnchor = true
+  assert.equal(a.render().find('virtualList').scrollToIndex, 2)
+  assert.equal(a.render().find('virtualList').scrollToIndex, undefined)
+  a.render().jump.onPress()
+  assert.equal(a.state.anchorId, undefined)
 })
 
 test('the native header and entry toggles delegate state changes to the card', () => {

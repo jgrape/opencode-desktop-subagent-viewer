@@ -4,7 +4,8 @@ const ui = require('@opencode/ui')
  * @typedef {{id: string, title: string, kind: string, text: string,
  *   started?: number | null, ended?: number | null}} Entry
  * @typedef {{auto: boolean, openEntries: Set<string>, paused?: boolean,
- *   jumpVersion?: number, feedVersion?: number, feedHeight?: number, dragStart?: number}} FeedState
+ *   jumpVersion?: number, feedVersion?: number, feedHeight?: number, dragStart?: number,
+ *   restoreAnchor?: boolean, anchorId?: string}} FeedState
  * @typedef {{key: string, width: number, height: number, entries: Entry[], state: FeedState,
  *   phase: 'loading' | 'ready' | 'empty' | 'partial' | 'error',
  *   invalidate: () => void, toggleEntry: (entry: Entry) => void,
@@ -15,6 +16,7 @@ const rowHeight = 30
 /** @type {Record<string, BuiltinIconName>} */
 const icons = {
   instruction: 'prompt', text: 'speech-bubble', tool: 'terminal', code: 'code',
+  question: 'speech-bubble', permission: 'lock', reasoning: 'brain',
   diff: 'code-lines', error: 'warning', file: 'file-document', search: 'magnifying-glass'
 }
 
@@ -135,6 +137,7 @@ function viewport(view, options) {
     // for this feed only. Keep the enclosing card and panel identities intact.
     state.jumpVersion = (state.feedVersion || 0) + 1
     state.paused = false
+    state.anchorId = undefined
     invalidate()
   }
 
@@ -142,6 +145,8 @@ function viewport(view, options) {
   // a stream changes the text of the last entry without appending a new row.
   state.feedVersion = (state.feedVersion || 0) + 1
   const end = entries.length
+  const anchor = state.restoreAnchor && paused ? entries.findIndex(entry => entry.id === state.anchorId) : -1
+  state.restoreAnchor = false
   const maxH = Math.floor(height * (state.feedHeight == null ? 0.5 : 0.8))
   return ui.col({ key: key + ':viewport', w: 'full' }, [
     ui.col({
@@ -154,7 +159,13 @@ function viewport(view, options) {
         estimatedRowHeight: rowHeight, version: state.feedVersion,
         // A final response can exceed the viewport. Target its trailing edge
         // only on explicit jumps and let stickBottom handle subsequent growth.
-        scrollToIndex: jumpVersion === state.feedVersion ? end : undefined,
+        scrollToIndex: jumpVersion === state.feedVersion ? end : anchor >= 0 ? anchor : undefined,
+        onVisibleRows: view.Handler(event => {
+          // On remount Desktop scrolls the target into view from above.
+          // Restore the trailing visible row to keep the same passage visible.
+          const index = Math.max(event.first, (event.last ?? event.first) - 1)
+          if (state.paused && entries[index]) state.anchorId = entries[index].id
+        }),
         rowKey: i => i === end ? 'end' : 'entry:' + entries[i].id,
         renderRow: i => i === end ? ui.box({ h: 1 }) : entryRow(view, options, entries[i])
       })
@@ -223,8 +234,14 @@ function resizeGrip(view, options) {
     key: key + ':resize', w: 'full', h: 16, center: true, focusable: true,
     role: 'group', label: 'Resize activity', cursor: 'ns-resize', hover: 'surface-hover',
     help: 'Drag or use ↑ and ↓ to resize. Press Enter for automatic height.',
-    keys: ['ArrowUp', 'ArrowDown', 'Enter'], onKey: view.Handler(onKey), onDrag: view.Handler(onDrag)
-  }, [ui.box({ w: 32, h: 3, radius: 2, fill: 'border-strong' })])
+    keys: ['ArrowUp', 'ArrowDown', 'Enter'], onKey: view.Handler(onKey)
+  }, [
+    // Desktop 2.6.6 delivers pointer drags to the column. The enclosing
+    // frame owns keyboard focus and the accessible name.
+    ui.col({ w: 'full', h: 16, center: true, onDrag: view.Handler(onDrag) }, [
+      ui.box({ w: 32, h: 3, radius: 2, fill: 'border-strong' })
+    ])
+  ])
 }
 
 /** @param {View} view @param {FeedOptions} options */
