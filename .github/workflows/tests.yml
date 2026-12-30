@@ -37,7 +37,7 @@ jobs:
 
   desktop:
     name: OpenCode Desktop interactions
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,13 +50,11 @@ jobs:
       - name: Download and verify OpenCode Desktop
         working-directory: ${{ runner.temp }}
         run: |
-          curl --fail --location --retry 3 --output desktop.dmg \
-            https://github.com/anomalyco/opencode/releases/download/v2.6.6/opencode-desktop-mac-arm64.dmg
-          echo '88aec3f129d94581ee702eef80a1a8587b14b761280d607eb32827175affca17  desktop.dmg' | shasum -a 256 -c -
+          curl --fail --location --retry 3 --output desktop.deb \
+            https://github.com/anomalyco/opencode/releases/download/v2.6.6/opencode-desktop-linux-amd64.deb
+          echo 'be39967703c866ae75b9fe7cb30be967316b3bba93a506536f5f57f13e3fc98a  desktop.deb' | sha256sum --check -
+          dpkg-deb --extract desktop.deb desktop
       - name: Render both themes and run offline interaction checks
-        run: |
-          volume="$RUNNER_TEMP/desktop"
-          hdiutil attach -readonly -nobrowse -mountpoint "$volume" "$RUNNER_TEMP/desktop.dmg"
-          trap 'hdiutil detach "$volume"' EXIT
-          export OPENCODE_DESKTOP="$volume/OpenCode.app/Contents/MacOS/OpenCode"
-          node checks/interactions.cjs
+        env:
+          OPENCODE_DESKTOP: ${{ runner.temp }}/desktop/usr/bin/opencode
+        run: node checks/interactions.cjs
