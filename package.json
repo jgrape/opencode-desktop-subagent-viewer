@@ -26,6 +26,7 @@
   ],
   "scripts": {
     "test": "node --test",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"plugin/*.js\" --test-coverage-lines=98 --test-coverage-branches=92 --test-coverage-functions=93 --test-reporter=./scripts/coverage.cjs",
     "build": "npm test && node scripts/package.cjs"
   }
 }

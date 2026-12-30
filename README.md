@@ -1,6 +1,7 @@
 # Subagent Viewer for OpenCode Desktop
 
 [![Tests on main](https://github.com/jgrape/opencode-desktop-subagent-viewer/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/jgrape/opencode-desktop-subagent-viewer/actions/workflows/tests.yml)
+[![Line coverage on main](https://raw.githubusercontent.com/jgrape/opencode-desktop-subagent-viewer/coverage/coverage.svg)](https://github.com/jgrape/opencode-desktop-subagent-viewer/actions/workflows/tests.yml?query=branch%3Amain)
 
 Follow every subagent in the current chat from the right sidebar. See which assignments are running, which need your attention and what each agent has done without switching away from the main conversation.
 
@@ -82,7 +83,9 @@ npm run build
 
 The build runs the tests, then writes the installable ZIP, an npm package tarball and `SHA256SUMS` to `dist/`. The GUI runs directly from JavaScript. No compiler or bundler is needed.
 
-Run `npm test` for the tests alone. To check the downloaded files on macOS, place the ZIP, tarball and checksum file in the same directory and run `shasum -a 256 -c SHA256SUMS` there.
+Run `npm test` for the tests alone or `npm run coverage` for the plugin coverage report and minimum coverage checks. The coverage badge shows line coverage from the latest successful test run on `main`.
+
+To check the downloaded files on macOS, place the ZIP, tarball and checksum file in the same directory and run `shasum -a 256 -c SHA256SUMS` there.
 
 ## License
 

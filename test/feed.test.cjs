@@ -1,6 +1,7 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
+const { pathToFileURL } = require('node:url')
 const { runInNewContext } = require('node:vm')
 
 // Exercise the plugin boundary without installing the host or touching a session.
@@ -12,13 +13,15 @@ for (const type of ['text', 'rich', 'icon']) {
   ui[type] = (value, props) => ({ type, value, props, children: [] })
 }
 const plugin = {}
-runInNewContext(readFileSync(require.resolve('../plugin/feed'), 'utf8'), {
+// A file URL lets Node attribute the isolated UI tests to the shipped module.
+const source = pathToFileURL(require.resolve('../plugin/feed'))
+runInNewContext(readFileSync(source, 'utf8'), {
   module: plugin,
   require(name) {
     assert.equal(name, '@opencode/ui')
     return ui
   }
-})
+}, { filename: source.href })
 
 function flatten(node) {
   if (!node) return []
@@ -127,6 +130,7 @@ test('paused readers keep stable row identities through streaming, prepends and 
   assert.notEqual(resumed.scroll.key, paused.scroll.key)
   const target = resumed.find('virtualList')
   assert.equal(target.scrollToIndex, target.count - 1)
+  assert.equal(target.rowKey(target.scrollToIndex), 'end')
   assert.equal(target.renderRow(target.scrollToIndex).props.h, 1)
   paused.scroll.onScroll({ y: 0, maxY: 200 })
   assert.equal(a.render().jump, undefined)
@@ -134,6 +138,23 @@ test('paused readers keep stable row identities through streaming, prepends and 
   assert.equal(a.state.auto, false)
   assert.deepEqual(a.events, ['invalidate', 'invalidate'])
   assert.deepEqual(b.events, [])
+})
+
+test('a removed reading anchor leaves the feed paused until the reader reaches the bottom', () => {
+  const entries = [reply(), { ...reply(), id: 'later' }]
+  const a = feed('removed', entries)
+  const { scroll, find } = a.render()
+  scroll.onScroll({ y: 198, maxY: 200 })
+  find('virtualList').onVisibleRows({ first: 0, last: 2 })
+  assert.equal(a.state.anchorId, 'later')
+  entries.pop()
+  a.state.restoreAnchor = true
+  const restored = a.render()
+  assert.equal(restored.find('virtualList').scrollToIndex, undefined)
+  assert.equal(restored.scroll.stickBottom, false)
+  restored.scroll.onScroll({ y: 199, maxY: 200 })
+  assert.equal(a.render().scroll.stickBottom, true)
+  assert.deepEqual(a.events, ['invalidate', 'invalidate'])
 })
 
 test('returning to the bottom manually resumes following, including a growing last entry', () => {
@@ -223,6 +244,40 @@ test('streaming and finished entries show their own timing and preserve diff lin
   assert.equal(diff.value[1].color, 'status-danger')
 })
 
+test('a running tool switches to precise elapsed time even when only its end has milliseconds', () => {
+  const started = new Date(2026, 0, 1, 9, 8, 7).getTime()
+  const tool = { ...reply(), kind: 'tool', started }
+  const a = feed('tool', [tool])
+  a.state.openEntries.add('a')
+  const timing = () => a.render().nodes.filter(node => node.props.tabular).map(node => node.value)
+  assert.deepEqual(timing(), ['Running', '09:08:07'])
+  tool.ended = started + 5
+  assert.deepEqual(timing(), ['0.005s', '09:08:07.000 – 09:08:07.005'])
+})
+
+test('invalid end times preserve only the valid start and never show a negative duration', () => {
+  const started = new Date(2026, 0, 1, 9, 8, 7).getTime()
+  for (const ended of [started - 1, Infinity]) {
+    const a = feed('invalid', [{ ...reply(), started, ended }])
+    a.state.openEntries.add('a')
+    const stamps = a.render().nodes.filter(node => node.props.tabular)
+    assert.deepEqual(stamps.map(node => node.value), ['09:08:07'])
+  }
+})
+
+test('unknown activity without a title or timestamps remains readable and expandable', () => {
+  const entry = { id: 'other', kind: 'unknown', title: '', text: 'one\r\ntwo\rthree' }
+  const a = feed('other', [entry])
+  const folded = a.render()
+  assert.ok(folded.nodes.some(node => node.type === 'icon' && node.value === 'comment'))
+  folded.nodes.find(node => node.props.label === 'Expand Activity').props.onPress()
+  assert.deepEqual(a.events, [entry])
+  a.state.openEntries.add(entry.id)
+  const expanded = a.render()
+  assert.ok(expanded.text.includes('one\ntwo\nthree'))
+  assert.ok(!expanded.nodes.some(node => node.props.tabular))
+})
+
 test('load states show feedback and only failures offer retry, retaining partial content', () => {
   for (const phase of ['loading', 'empty', 'error', 'partial']) {
     const a = feed(phase, phase === 'partial' ? [reply()] : [], phase)
@@ -242,4 +297,40 @@ test('resizing a single long expanded response starts at the automatic cap', () 
   a.state.openEntries.add('a')
   a.render().grip.onKey({ keyName: 'ArrowUp' })
   assert.equal(a.render().scroll.h, 276)
+})
+
+test('the first resize accounts for wrapped lines, empty content and folded rows', () => {
+  const a = feed('short', [
+    { ...reply(), text: '12345678901' },
+    { ...reply(), id: 'empty', text: '', started: null },
+    { ...reply(), id: 'folded', text: 'hidden\n'.repeat(100) }
+  ])
+  a.options.width = 101 // Ten characters per line after padding.
+  a.state.openEntries = new Set(['a', 'empty'])
+  const { drag } = a.render()
+  drag({ phase: 'down' })
+  drag({ phase: 'move', dy: 20 })
+  // Three headers, timestamp and padding, three text lines, then the drag.
+  assert.equal(a.render().scroll.h, 3 * 30 + 30 + 10 + 3 * 17 + 20)
+})
+
+test('resizing ignores invalid or cancelled gestures and redraws only when height changes', () => {
+  const a = feed('drag', [reply()])
+  const { drag } = a.render()
+  const move = dy => drag({ phase: 'move', dy })
+  move(100)
+  drag({ phase: 'down' })
+  move(undefined)
+  move(Infinity)
+  move(NaN)
+  assert.equal(a.render().scroll.h, undefined)
+  move(-100)
+  assert.equal(a.render().scroll.h, 84)
+  move(-200)
+  move(600)
+  assert.equal(a.render().scroll.h, 480)
+  drag({ phase: 'move', cancelled: true, dy: 100 })
+  move(100)
+  assert.equal(a.render().scroll.h, 480)
+  assert.deepEqual(a.events, ['invalidate', 'invalidate'])
 })
