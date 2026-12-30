@@ -1,5 +1,7 @@
 # Subagent Viewer for OpenCode Desktop
 
+[![Tests on main](https://github.com/jgrape/opencode-desktop-subagent-viewer/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/jgrape/opencode-desktop-subagent-viewer/actions/workflows/tests.yml)
+
 Follow every subagent in the current chat from the right sidebar. See which assignments are running, which need your attention and what each agent has done without switching away from the main conversation.
 
 ![OpenCode Desktop sidebar showing five subagents, two working and one waiting for permission](https://raw.githubusercontent.com/jgrape/opencode-desktop-subagent-viewer/main/docs/screenshots/subagent-overview.png)
