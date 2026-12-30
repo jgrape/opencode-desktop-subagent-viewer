@@ -2,6 +2,8 @@
 
 Follow every subagent in the current chat from the right sidebar. See which assignments are running, which need your attention and what each agent has done without switching away from the main conversation.
 
+![OpenCode Desktop sidebar showing five subagents, two working and one waiting for permission](https://raw.githubusercontent.com/jgrape/opencode-desktop-subagent-viewer/main/docs/screenshots/subagent-overview.png)
+
 ## What you can see
 
 - **Session overview.** The header counts all subagents, including nested and hidden ones. It shows how many are working and calls out errors, questions and permission requests.
@@ -9,6 +11,10 @@ Follow every subagent in the current chat from the right sidebar. See which assi
 - **Activity feeds.** Expand a card to read the parent’s instructions, follow-ups, visible responses, tool calls, results and available diffs. Keep multiple feeds open and resize them independently.
 
 Open the newest entry to turn on **Auto-expand** for that card. New entries will open as they arrive. Close the newest entry or turn off the switch to stop. Scrolling up pauses following in that feed without changing Auto-expand. Select **Jump to latest** to resume.
+
+![Expanded Architect card with the parent instructions, a file read, the response and Auto-expand enabled](https://raw.githubusercontent.com/jgrape/opencode-desktop-subagent-viewer/main/docs/screenshots/subagent-activity.png)
+
+*Both screenshots use sample data in OpenCode Desktop’s dark theme.*
 
 ## Requirements
 
