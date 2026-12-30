@@ -1,0 +1,62 @@
+name: Tests
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Node tests, packages and browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Run tests and build both packages
+        run: npm run build
+      - name: Verify release checksums
+        working-directory: dist
+        run: sha256sum --check SHA256SUMS
+      - name: Check the sidebar mockup in Chrome
+        run: |
+          npm install --prefix "$RUNNER_TEMP/browser" --ignore-scripts --no-audit --no-fund playwright@1.66.1
+          export NODE_PATH="$RUNNER_TEMP/browser/node_modules"
+          CHROMIUM_PATH="$(command -v google-chrome)"
+          export CHROMIUM_PATH
+          node checks/sidebar.cjs
+
+  desktop:
+    name: OpenCode Desktop interactions
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Download and verify OpenCode Desktop
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --location --retry 3 --output desktop.dmg \
+            https://github.com/anomalyco/opencode/releases/download/v2.6.6/opencode-desktop-mac-arm64.dmg
+          echo '88aec3f129d94581ee702eef80a1a8587b14b761280d607eb32827175affca17  desktop.dmg' | shasum -a 256 -c -
+      - name: Render both themes and run offline interaction checks
+        run: |
+          volume="$RUNNER_TEMP/desktop"
+          hdiutil attach -readonly -nobrowse -mountpoint "$volume" "$RUNNER_TEMP/desktop.dmg"
+          trap 'hdiutil detach "$volume"' EXIT
+          export OPENCODE_DESKTOP="$volume/OpenCode.app/Contents/MacOS/OpenCode"
+          node checks/interactions.cjs
