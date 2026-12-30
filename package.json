@@ -1,6 +1,6 @@
 {
-  "name": "@jgrape/opencode-desktop-subagent-viewer",
-  "version": "0.2.0",
+  "name": "opencode-desktop-subagent-viewer",
+  "version": "0.2.1",
   "description": "Follow nested subagents and their activity in the OpenCode Desktop sidebar.",
   "license": "MIT",
   "repository": {

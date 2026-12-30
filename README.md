@@ -26,10 +26,10 @@ The ZIP installation requires no Node.js, npm, build tools, extra model, API key
 
 ### From npm (recommended)
 
-Use the OpenCode CLI to install the [npm package](https://www.npmjs.com/package/@jgrape/opencode-desktop-subagent-viewer) globally.
+Use the OpenCode CLI to install the [npm package](https://www.npmjs.com/package/opencode-desktop-subagent-viewer) globally.
 
 ```sh
-opencode plugin add @jgrape/opencode-desktop-subagent-viewer
+opencode plugin add opencode-desktop-subagent-viewer
 ```
 
 If you only use Desktop or your CLI lacks `plugin add`, use the ZIP instead.
@@ -53,10 +53,10 @@ For an **npm installation**, run the command for the action you want.
 
 | Action | Command |
 | --- | --- |
-| Update | `opencode plugin update @jgrape/opencode-desktop-subagent-viewer` |
-| Uninstall | `opencode plugin remove @jgrape/opencode-desktop-subagent-viewer` |
+| Update | `opencode plugin update opencode-desktop-subagent-viewer` |
+| Uninstall | `opencode plugin remove opencode-desktop-subagent-viewer` |
 
-If the CLI reports **Plugin is not configured** during an update, remove the existing entry and reinstall with `opencode plugin add @jgrape/opencode-desktop-subagent-viewer@VERSION`. Replace `VERSION` with the desired npm version. When removing a pinned version, include the same version suffix in the removal command.
+If the CLI reports **Plugin is not configured** during an update, remove the existing entry and reinstall with `opencode plugin add opencode-desktop-subagent-viewer@VERSION`. Replace `VERSION` with the desired npm version. When removing a pinned version, include the same version suffix in the removal command.
 
 For a **ZIP installation**, quit Desktop and replace the installed folder with a newer version to update, or remove only the `opencode-desktop-subagent-viewer` folder to uninstall. Keep any backup outside the plugins directory.
 

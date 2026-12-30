@@ -1,6 +1,6 @@
 id = "opencode-desktop-subagent-viewer"
 name = "Subagent Viewer"
-version = "0.2.0"
+version = "0.2.1"
 contract = "1.22"
 entry = "init.js"
 description = "Follow subagents in the current session family."
